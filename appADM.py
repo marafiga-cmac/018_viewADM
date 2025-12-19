@@ -495,14 +495,22 @@ else:
                 )
                 cprev = _find_col_name(headers, ["Data Prevista Pgto.", "Data Prevista Pgto", "Data Prevista Pgto"]
                 )
-
-                
+                cprev_rec = _find_col_name(
+                    headers,
+                    ["Data prevista de pgto recurso", "Data Prevista de Pgto Recurso", "Data prevista pgto recurso"]
+                )
+                cpago_ae = _find_col_name(
+                    headers,
+                    ["valor Pago", "valor pago", "Valor pago", "Valor Pago"]
+                )
 
                 # Totais por convênio naquele mês
                 tr = tp = tg = 0.0  # Remessa, Pagamento, Glosa total
                 tpago = trec = tgmant = 0.0  # Pago recurso, Recursado, Glosa mantida
                 timp = 0.0  # Imposto
+
                 t_inad_fat = 0.0
+                t_inad_rec_glosa = 0.0
 
                 for r in rows:
                     # Filtra apenas as refs daquele mês/ano
@@ -531,10 +539,18 @@ else:
                             v_pgto = _to_number(r.get(cpg)) if cpg else 0.0
                             v_glos = _to_number(r.get(cglo)) if cglo else 0.0
                             v_imp  = _to_number(r.get(cimp)) if cimp else 0.0
-                            v_gmant = _to_number(r.get(cgmant)) if cgmant else 0.0
-
                             t_inad_fat += (v_rem - v_pgto - v_glos - v_imp)
 
+                    # Inadimplência Recurso de Glosa (somente se estiver vencido)
+                    if cprev_rec:
+                        dt_prev_rec = _to_date(r.get(cprev_rec))
+                        if dt_prev_rec and date.today() > dt_prev_rec:
+                            v_glos = _to_number(r.get(cglo)) if cglo else 0.0
+                            v_pago = _to_number(r.get(cpago)) if cpago else 0.0
+                            v_gmant = _to_number(r.get(cgmant)) if cgmant else 0.0
+
+                            t_inad_rec_glosa += (v_glos - v_pago - v_gmant)
+                            
                 # Se não teve nenhum valor, pula convênio
                 if (
                     tr == 0
@@ -561,6 +577,7 @@ else:
                         "Valor Total Imposto": timp,
                         "Valor Total Glosa": tg,
                         "Inadimplência do Faturamento": inad_faturamento,
+                        "Inadimplência Recurso de Glosa": t_inad_rec_glosa,
                     }
                 )
 
@@ -582,15 +599,17 @@ else:
             tot_gmant = float(df_mes["Valor Total Glosa Mantida"].sum())
             tot_imp = float(df_mes["Valor Total Imposto"].sum())
             tot_inad_fat = float(df_mes["Inadimplência do Faturamento"].sum())
+            tot_inad_rec_glosa = float(df_mes["Inadimplência Recurso de Glosa"].sum())
 
             # Linha de métricas na ordem desejada
-            c1, c2, c3, c4, c5, c6 = st.columns(6)
+            c1, c2, c3, c4, c5, c6, c7 = st.columns(7)
             c1.metric("Total Faturamento", format_currency_br(tot_rem))
             c2.metric("Total Pagamento de Remessas", format_currency_br(tot_pag_base))
             c3.metric("Total Pagamento de Recurso", format_currency_br(tot_pag_rec))
             c4.metric("Total Glosa Mantida", format_currency_br(tot_gmant))
             c5.metric("Total Imposto", format_currency_br(tot_imp))
             c6.metric("Total Inadimplência do Faturamento", format_currency_br(tot_inad_fat))
+            c7.metric("Total Inadimplência Recurso de Glosa", format_currency_br(tot_inad_rec_glosa))
 
 
             # Formatação da tabela do mês
@@ -605,6 +624,7 @@ else:
                 "Valor Total Glosa Mantida",
                 "Valor Total Imposto",
                 "Inadimplência do Faturamento",
+                "Inadimplência Recurso de Glosa",
             ]
             ordered_cols = [
                 c for c in ordered_cols if c in df_mes_fmt.columns
@@ -620,6 +640,7 @@ else:
                 "Valor Total Imposto",
                 "Valor Total Glosa",
                 "Inadimplência do Faturamento",
+                "Inadimplência Recurso de Glosa",
             ]:
                 if c in df_mes_fmt.columns:
                     df_mes_fmt[c] = df_mes_fmt[c].apply(format_currency_br)
