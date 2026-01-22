@@ -694,7 +694,7 @@ else:
     vis_tabs = st.tabs(["📅 Visão mensal", "📊 Gerais", "💰 Faturado X Pago", "📈 Evolução"])
 
     with vis_tabs[0]:
-        st.markdown("### Visão mensal por convênio")
+        st.markdown("### Filtrar por período")
 
         # Ano de referência: SEM seletor → ano atual
         ano_ref = 2025
@@ -756,7 +756,7 @@ else:
             c6.metric("Total Inadimplência do Faturamento", format_currency_br(tot_inad_fat))
             c7.metric("Total Inadimplência Recurso de Glosa", format_currency_br(tot_inad_rec))
 
-            with st.expander("Ver tabela do geral do período (por convênio)"):
+            with st.expander("Ver tabela do geral do período"):
                 df_tbl = df_geral_periodo.copy()
                 # formata colunas monetárias
                 for c in df_tbl.columns:
@@ -765,7 +765,7 @@ else:
                 st.dataframe(df_tbl, use_container_width=True)
 
         st.markdown("---")
-        st.markdown("### Visão geral mês a mês")
+        st.markdown("### Visão geral")
 
         for mes in range(1, 13):
             accepted_refs_mes = make_accepted_refs(ano_ref, mes, ano_ref, mes)
@@ -1164,7 +1164,7 @@ else:
         # remover/selecionar convênios
         convenios = sorted(df_g["Convenio"].unique().tolist())
         selecionados = st.multiselect(
-            "Convênios no gráfico (desmarque para retirar)",
+            "Convênios (desmarque para retirar)",
             options=convenios,
             default=convenios,
             key="fxp_convenios"
@@ -1266,7 +1266,7 @@ else:
 
         # (A) Se quiser comparar vários convênios (linhas distintas):
         selecionados = st.multiselect(
-            "Convênios no gráfico (desmarque para retirar)",
+            "Convênios (desmarque para retirar)",
             options=convenios,
             default=convenios,
             key="ev_convenios"
