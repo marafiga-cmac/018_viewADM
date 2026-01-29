@@ -35,15 +35,21 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF) -> None:
 
     sheets = (data.get("sheets") or {})
 
-    colp1, colp2, colp3 = st.columns([1, 1, 2])
-    with colp1:
-        mes_ini_topo = st.selectbox("Mês inicial", list(range(1, 13)), index=0, key="vm_geral_mes_ini")
-    with colp2:
-        mes_fim_topo = st.selectbox("Mês final", list(range(1, 13)), index=11, key="vm_geral_mes_fim")
+    # Barra (slider) mês até mês
+    meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 
-    if mes_ini_topo > mes_fim_topo:
-        st.warning("O mês inicial não pode ser maior que o mês final.")
-        st.stop()
+    mi, mf = st.select_slider(
+        "Período (mês até mês)",
+        options=meses,
+        value=(meses[0], meses[-1]),
+        key="vm_periodo",
+    )
+
+    mes_ini_topo = meses.index(mi) + 1
+    mes_fim_topo = meses.index(mf) + 1
+
+    st.caption(f"Período selecionado: **{mi} → {mf}** ({ano_ref})")
+
 
     # Geral do período (por convênio)
     df_geral_periodo = build_df_geral(data=data, ano_ref=ano_ref, mes_ini=mes_ini_topo, mes_fim=mes_fim_topo)
@@ -58,15 +64,19 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF) -> None:
         tot_imp = float(df_geral_periodo["Total Imposto"].sum())
         tot_inad_fat = float(df_geral_periodo["Total Inadimplência do Faturamento"].sum())
         tot_inad_rec = float(df_geral_periodo["Total Inadimplência Recurso de Glosa"].sum())
+        tot_glosa = float(df_geral_periodo["Total Glosa"].sum())
 
-        c1, c2, c3, c4, c5, c6, c7 = st.columns(7)
+        c1, c2, c3, c4, c5, c6, c7, c8 = st.columns(8)
         c1.metric("Total Faturamento", format_currency_br(tot_fat))
         c2.metric("Total Pagamento de Remessas", format_currency_br(tot_pag_rem))
-        c3.metric("Total Pagamento de Recurso", format_currency_br(tot_pag_rec))
-        c4.metric("Total Glosa Mantida", format_currency_br(tot_gmant))
-        c5.metric("Total Imposto", format_currency_br(tot_imp))
-        c6.metric("Total Inadimplência do Faturamento", format_currency_br(tot_inad_fat))
-        c7.metric("Total Inadimplência Recurso de Glosa", format_currency_br(tot_inad_rec))
+        c3.metric("Total Glosa", format_currency_br(tot_glosa))
+        c4.metric("Total Pagamento de Recurso", format_currency_br(tot_pag_rec))
+        c5.metric("Total Glosa Mantida", format_currency_br(tot_gmant))
+        c6.metric("Total Imposto", format_currency_br(tot_imp))
+        c7.metric("Total Inadimplência do Faturamento", format_currency_br(tot_inad_fat))
+        c8.metric("Total Inadimplência Recurso de Glosa", format_currency_br(tot_inad_rec))
+
+        
 
         with st.expander("Ver tabela do geral do período"):
             df_tbl = df_geral_periodo.copy()
@@ -176,15 +186,17 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF) -> None:
         tot_imp = float(df_mes["Valor Total Imposto"].sum())
         tot_inad_fat = float(df_mes["Inadimplência do Faturamento"].sum())
         tot_inad_rec_glosa = float(df_mes["Inadimplência Recurso de Glosa"].sum())
+        tot_glosa = float(df_mes["Valor Total Glosa"].sum())
 
-        c1, c2, c3, c4, c5, c6, c7 = st.columns(7)
+        c1, c2, c3, c4, c5, c6, c7, c8 = st.columns(8)
         c1.metric("Total Faturamento", format_currency_br(tot_rem))
         c2.metric("Total Pagamento de Remessas", format_currency_br(tot_pag_base))
-        c3.metric("Total Pagamento de Recurso", format_currency_br(tot_pag_rec))
-        c4.metric("Total Glosa Mantida", format_currency_br(tot_gmant))
-        c5.metric("Total Imposto", format_currency_br(tot_imp))
-        c6.metric("Total Inadimplência do Faturamento", format_currency_br(tot_inad_fat))
-        c7.metric("Total Inadimplência Recurso de Glosa", format_currency_br(tot_inad_rec_glosa))
+        c3.metric("Total Glosa", format_currency_br(tot_glosa))
+        c4.metric("Total Pagamento de Recurso", format_currency_br(tot_pag_rec))
+        c5.metric("Total Glosa Mantida", format_currency_br(tot_gmant))
+        c6.metric("Total Imposto", format_currency_br(tot_imp))
+        c7.metric("Total Inadimplência do Faturamento", format_currency_br(tot_inad_fat))
+        c8.metric("Total Inadimplência Recurso de Glosa", format_currency_br(tot_inad_rec_glosa))
 
         # tabela formatada
         df_mes_fmt = df_mes.copy()

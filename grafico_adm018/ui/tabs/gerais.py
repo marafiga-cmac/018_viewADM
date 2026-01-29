@@ -18,6 +18,27 @@ from ...utils import format_currency_br, format_percent_br
 def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     st.markdown("### Geral")
 
+    st.markdown(
+        """
+        <style>
+        /* Faz as COLUNAS (não os spacers) ocuparem a largura igualmente */
+        div[data-testid="column"] {
+            width: 100% !important;
+            flex: 1 1 0% !important;
+        }
+
+        /* Selectbox 100% dentro da coluna */
+        div[data-testid="stSelectbox"],
+        div[data-testid="stSelectbox"] > div,
+        div[data-testid="stSelectbox"] div[data-baseweb="select"],
+        div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     col_a, col_b = st.columns(2)
     with col_a:
         mes_ini = st.selectbox("Mês inicial", list(range(1, 13)), index=0, key="gerais_mes_ini")

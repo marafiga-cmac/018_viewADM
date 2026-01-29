@@ -21,17 +21,29 @@ from ...utils import format_currency_br, format_percent_br
 def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     st.markdown("### 💰 Faturado X Pago — Comparativo por convênio")
 
-    col_a, col_b = st.columns(2)
-    with col_a:
-        mes_ini = st.selectbox("Mês inicial", list(range(1, 13)), index=0, key="fxp_mes_ini")
-    with col_b:
-        mes_fim = st.selectbox("Mês final", list(range(1, 13)), index=11, key="fxp_mes_fim")
+    meses = [
+        "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
+        "Jul", "Ago", "Set", "Out", "Nov", "Dez"
+    ]
 
-    if mes_ini > mes_fim:
-        st.warning("O mês inicial não pode ser maior que o mês final.")
-        st.stop()
+    mi, mf = st.select_slider(
+        "Período (mês até mês)",
+        options=meses,
+        value=(meses[0], meses[-1]),
+        key="fxp_periodo",
+    )
 
-    df_g = build_df_geral(data=data, ano_ref=ano_ref, mes_ini=mes_ini, mes_fim=mes_fim)
+    mes_ini = meses.index(mi) + 1
+    mes_fim = meses.index(mf) + 1
+
+    st.caption(f"Período selecionado: **{mi} → {mf}** ({ano_ref})")
+
+    df_g = build_df_geral(
+        data=data,
+        ano_ref=ano_ref,
+        mes_ini=mes_ini,
+        mes_fim=mes_fim,
+    )
     if df_g.empty:
         st.info("Sem dados no período selecionado.")
         st.stop()
@@ -43,6 +55,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
         default=convenios,
         key="fxp_convenios",
     )
+    
     df_plot = df_g[df_g["Convenio"].isin(selecionados)].copy()
     if df_plot.empty:
         st.warning("Nenhum convênio selecionado.")
