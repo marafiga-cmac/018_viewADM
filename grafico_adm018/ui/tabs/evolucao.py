@@ -21,7 +21,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     ]
 
     mi, mf = st.select_slider(
-        "Período (mês até mês)",
+        "Período",
         options=meses,
         value=(meses[0], meses[-1]),
         key="ev_periodo",
@@ -58,7 +58,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     convenios = sorted(df_m["Convenio"].unique().tolist())
 
     selecionados = st.multiselect(
-        "Convênios (desmarque para retirar)",
+        "Convênios",
         options=convenios,
         default=convenios,
         key="ev_convenios",
@@ -95,7 +95,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
 
     st.altair_chart(chart, use_container_width=True)
 
-    with st.expander("Ver tabela (apoio)"):
+    with st.expander("Tabela de Apoio"):
         st.dataframe(
             df_plot[["Convenio", "Mes", "Valor"]].sort_values(["Convenio", "Mes"]),
             use_container_width=True,

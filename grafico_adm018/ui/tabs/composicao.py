@@ -62,7 +62,7 @@ def render_tab_composicao(
             st.session_state["ano_ref"] = ano_ref
 
             mi, mf = st.select_slider(
-                "Período (mês até mês)",
+                "Período",
                 options=meses,
                 value=(meses[0], meses[-1]),
                 key="comp_periodo",
@@ -80,7 +80,7 @@ def render_tab_composicao(
             )
             if enable_convenio_filter and convenios:
                 convenio_sel = st.multiselect(
-                    "Convênios (opcional)",
+                    "Convênios",
                     options=convenios,
                     default=[],
                     key="comp_convenios",
@@ -135,7 +135,7 @@ def render_tab_composicao(
             ]
         )
         fig_donut.update_layout(
-            title="Composição do Faturamento — Período Selecionado",
+            title="Composição do Faturamento",
             margin=dict(l=10, r=10, t=50, b=10),
             legend=dict(orientation="h", y=-0.15),
         )
@@ -193,7 +193,7 @@ def render_tab_composicao(
         fig.update_layout(
             barmode="stack",
             title="Perdas por Convênio — Glosa + Imposto + Inadimplência",
-            margin=dict(l=10, r=10, t=60, b=10),
+            margin=dict(l=10, r=10, t=90, b=10),
             xaxis_title="Convênios",
             yaxis_title="Valor (R$)",
             legend=dict(orientation="h", y=1.12),

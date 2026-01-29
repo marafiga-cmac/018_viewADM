@@ -193,7 +193,7 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
     f1, f2 = st.columns([3.5, 2.5])
     with f1:
         mi, mf = st.select_slider(
-            "Período (mês até mês)",
+            "Período",
             options=meses,
             value=(meses[0], meses[-1]),
             key="ef_periodo",
@@ -211,7 +211,7 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
     convenios = sorted(df_g["Convenio"].unique().tolist())
     with f2:
         selecionados = st.multiselect(
-            "Convênios (opcional)",
+            "Convênios",
             options=convenios,
             default=convenios,
             key="ef_convenios",

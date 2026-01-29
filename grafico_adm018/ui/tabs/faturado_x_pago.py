@@ -27,7 +27,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     ]
 
     mi, mf = st.select_slider(
-        "Período (mês até mês)",
+        "Período ",
         options=meses,
         value=(meses[0], meses[-1]),
         key="fxp_periodo",
@@ -50,7 +50,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
 
     convenios = sorted(df_g["Convenio"].unique().tolist())
     selecionados = st.multiselect(
-        "Convênios (desmarque para retirar)",
+        "Convênios",
         options=convenios,
         default=convenios,
         key="fxp_convenios",
@@ -104,7 +104,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
 
     st.altair_chart(chart, use_container_width=True)
 
-    with st.expander("Ver tabela de cálculo (Faturado, Pago, Gap, %)"):
+    with st.expander("Tabela de Apoio"):
         st.dataframe(
             df_plot[["Convenio", "Faturado", "Pago", "Gap", "% Pago sobre Faturado"]].sort_values("Faturado", ascending=False),
             use_container_width=True,

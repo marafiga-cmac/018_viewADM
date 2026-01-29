@@ -18,57 +18,42 @@ from ...utils import format_currency_br, format_percent_br
 def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     st.markdown("### Geral")
 
-    st.markdown(
-        """
-        <style>
-        /* Faz as COLUNAS (não os spacers) ocuparem a largura igualmente */
-        div[data-testid="column"] {
-            width: 100% !important;
-            flex: 1 1 0% !important;
-        }
+    # Barra de período (mês até mês)
+    meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 
-        /* Selectbox 100% dentro da coluna */
-        div[data-testid="stSelectbox"],
-        div[data-testid="stSelectbox"] > div,
-        div[data-testid="stSelectbox"] div[data-baseweb="select"],
-        div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
-            width: 100% !important;
-            max-width: 100% !important;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
+    mi, mf = st.select_slider(
+        "Período",
+        options=meses,
+        value=(meses[0], meses[-1]),
+        key="gerais_periodo",
     )
-    col_a, col_b = st.columns(2)
-    with col_a:
-        mes_ini = st.selectbox("Mês inicial", list(range(1, 13)), index=0, key="gerais_mes_ini")
-    with col_b:
-        mes_fim = st.selectbox("Mês final", list(range(1, 13)), index=11, key="gerais_mes_fim")
 
-    if mes_ini > mes_fim:
-        st.warning("O mês inicial não pode ser maior que o mês final.")
-        st.stop()
+    mes_ini = meses.index(mi) + 1
+    mes_fim = meses.index(mf) + 1
 
+    # ✅ monta df_g ANTES de usar
     df_g = build_df_geral(data=data, ano_ref=ano_ref, mes_ini=mes_ini, mes_fim=mes_fim)
 
     if df_g.empty:
         st.info("Sem dados no período selecionado.")
         st.stop()
 
+    # ✅ multiselect baseado no df_g
     convenios = sorted(df_g["Convenio"].unique().tolist())
     selecionados = st.multiselect(
-        "Convênios (desmarque para retirar)",
+        "Convênios",
         options=convenios,
         default=convenios,
         key="gerais_convenios",
     )
 
+    # ✅ cria df_plot
     df_plot = df_g[df_g["Convenio"].isin(selecionados)].copy()
     if df_plot.empty:
         st.warning("Nenhum convênio selecionado.")
         st.stop()
 
-    # colunas formatadas pra tooltip
+    # colunas formatadas pra tooltip (R$)
     for col in df_plot.columns:
         if col != "Convenio":
             df_plot[col + " (fmt)"] = df_plot[col].apply(format_currency_br)
@@ -97,7 +82,10 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
                     alt.Tooltip("Percentual (fmt):N", title="% do gráfico"),
                 ],
             )
-            .properties(height=350, title=alt.TitleParams(text=titulo, anchor="start", align="left", fontSize=25))
+            .properties(
+                height=350,
+                title=alt.TitleParams(text=titulo, anchor="start", align="left", fontSize=25),
+            )
         )
 
         st.altair_chart(chart, use_container_width=True)

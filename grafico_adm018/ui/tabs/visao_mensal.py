@@ -39,7 +39,7 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF) -> None:
     meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 
     mi, mf = st.select_slider(
-        "Período (mês até mês)",
+        "Período",
         options=meses,
         value=(meses[0], meses[-1]),
         key="vm_periodo",
