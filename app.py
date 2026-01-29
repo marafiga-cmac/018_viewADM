@@ -15,7 +15,7 @@ from grafico_adm018.ui.sidebar import (
     sidebar_auth_and_update,
     load_json_from_session_or_disk,
 )
-from grafico_adm018.ui.tabs import visao_mensal, gerais, faturado_x_pago, evolucao, composicao, eficiencia_financeira
+from grafico_adm018.ui.tabs import visao_mensal, gerais, faturado_x_pago, evolucao, composicao, eficiencia_financeira, curva_abc_convenios
 
 
 def main() -> None:
@@ -44,7 +44,7 @@ def main() -> None:
         return
 
     # Tabs
-    vis_tabs = st.tabs(["📅 Visão mensal", "📊 Gerais", "💰 Faturado X Pago", "📈 Evolução", "Composição","⚡ Eficiência Financeira"])
+    vis_tabs = st.tabs(["📅 Visão mensal", "📊 Gerais", "💰 Faturado X Pago", "📈 Evolução", "Composição","⚡ Eficiência Financeira", "🏆 Curva ABC de Convênios"])
     with vis_tabs[0]:
         visao_mensal.render(data=data, ano_ref=DEFAULT_ANO_REF)
     with vis_tabs[1]:
@@ -57,7 +57,8 @@ def main() -> None:
         composicao.render_tab_composicao(data, ano_ref_default=DEFAULT_ANO_REF)
     with vis_tabs[5]:
         eficiencia_financeira.render(data=data, ano_ref=DEFAULT_ANO_REF, centro=centro)
-
+    with vis_tabs[6]:
+        curva_abc_convenios.render(data=data, ano_ref=DEFAULT_ANO_REF)
 
 if __name__ == "__main__":
     main()
