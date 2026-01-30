@@ -186,41 +186,42 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
         return
 
     # -------------------------
-    # Filtros no topo (igual Composição: barra de período)
+    # Filtros no topo (full width)
     # -------------------------
     meses = _month_labels()
 
-    f1, f2 = st.columns([3.5, 2.5])
-    with f1:
-        mi, mf = st.select_slider(
-            "Período",
-            options=meses,
-            value=(meses[0], meses[-1]),
-            key="ef_periodo",
-        )
-        mes_ini = meses.index(mi) + 1
-        mes_fim = meses.index(mf) + 1
+    # 1) Barra de período ocupando 100% da largura
+    mi, mf = st.select_slider(
+        "Período",
+        options=meses,
+        value=(meses[0], meses[-1]),
+        key="ef_periodo",
+    )
 
-    # Base geral por convênio no período (reaproveitando builder do projeto)
+    mes_ini = meses.index(mi) + 1
+    mes_fim = meses.index(mf) + 1
+
+    # Base geral por convênio no período
     df_g = build_df_geral(data=data, ano_ref=ano_ref, mes_ini=mes_ini, mes_fim=mes_fim)
     if df_g.empty:
         st.info("Sem dados no período selecionado.")
         return
 
-    # Multiselect de convênios (opcional)
+    # 2) Convênios abaixo, ocupando 100% da largura
     convenios = sorted(df_g["Convenio"].unique().tolist())
-    with f2:
-        selecionados = st.multiselect(
-            "Convênios",
-            options=convenios,
-            default=convenios,
-            key="ef_convenios",
-        )
+
+    selecionados = st.multiselect(
+        "Convênios",
+        options=convenios,
+        default=convenios,
+        key="ef_convenios",
+    )
 
     df = df_g[df_g["Convenio"].isin(selecionados)].copy()
     if df.empty:
         st.warning("Nenhum convênio selecionado.")
         return
+
 
     # -------------------------
     # Métricas principais (por convênio)

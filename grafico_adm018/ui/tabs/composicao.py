@@ -51,54 +51,55 @@ def render_tab_composicao(
         st.info("Nenhum JSON carregado. Atualize os dados no sidebar.")
         return
 
-    meses = _month_labels()  # 12 labels
+    meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 
-    # --- Faixa superior de filtros ---
+    # =========================
+    # Linha 1 (100%): Período
+    # =========================
     with st.container():
-        c1, c2, = st.columns([1,1])
+        mi, mf = st.select_slider(
+            "Período",
+            options=meses,
+            value=(meses[0], meses[-1]),
+            key="comp_periodo",
+        )
 
-        with c1:
-            ano_ref = int(st.session_state.get("ano_ref", ano_ref_default))
-            st.session_state["ano_ref"] = ano_ref
+    mes_ini = meses.index(mi) + 1
+    mes_fim = meses.index(mf) + 1
 
-            mi, mf = st.select_slider(
-                "Período",
-                options=meses,
-                value=(meses[0], meses[-1]),
-                key="comp_periodo",
-            )
-            mes_ini = meses.index(mi) + 1
-            mes_fim = meses.index(mf) + 1
+    # monta df do período primeiro (pra saber quais convênios existem)
+    df_comp = build_df_composicao(
+        data,
+        ano_ref_default,
+        mes_ini,
+        mes_fim,
+    )
 
-        # filtro opcional (multi-select) se houver convênios
-        convenio_sel: Optional[Sequence[str]] = None
+    # =========================
+    # Linha 2 (100%): Convênios
+    # =========================
+    with st.container():
+        convenios_all = (
+            sorted(df_comp["Convenio"].dropna().unique().tolist())
+            if "Convenio" in df_comp.columns
+            else []
+        )
 
-        with c2:
-            df_all = build_df_composicao(data, ano_ref, mes_ini, mes_fim)
-            convenios = (
-                sorted(df_all["Convenio"].dropna().unique().tolist()) if (not df_all.empty and "Convenio" in df_all.columns) else []
-            )
-            if enable_convenio_filter and convenios:
-                convenio_sel = st.multiselect(
-                    "Convênios",
-                    options=convenios,
-                    default=[],
-                    key="comp_convenios",
-                )
-                
-    # --- aplica filtro de convênio ---
-    df = df_all.copy()
-    if convenio_sel:
-        df = df[df["Convenio"].isin(convenio_sel)].copy()
+        convenios_sel = st.multiselect(
+            "Convênios",
+            options=convenios_all,
+            default=[],
+            key="comp_convenios",
+        )
 
-    if df.empty:
-        st.warning("Sem dados para o período/filtros selecionados.")
-        return
+    # aplica filtro (se selecionou convênios)
+    if convenios_sel:
+        df_comp = df_comp[df_comp["Convenio"].isin(convenios_sel)]
 
     # --- KPIs ---
-    fat_total = float(df["Faturado"].sum())
-    pago_total = float(df["Pago"].sum())
-    perdas_total = float(df["Perdas"].sum())
+    fat_total = float(df_comp["Faturado"].sum())
+    pago_total = float(df_comp["Pago"].sum())
+    perdas_total = float(df_comp["Perdas"].sum())
     perc_perdas = (perdas_total / fat_total * 100.0) if fat_total > 0 else 0.0
 
     k1, k2, k3, k4 = st.columns(4)
@@ -114,9 +115,9 @@ def render_tab_composicao(
 
     # Gráfico A: donut
     with left:
-        glos_total = float(df["Glosado"].sum())
-        imp_total = float(df["Imposto"].sum())
-        inad_total = float(df["Inadimplencia"].sum())
+        glos_total = float(df_comp["Glosado"].sum())
+        imp_total = float(df_comp["Imposto"].sum())
+        inad_total = float(df_comp["Inadimplencia"].sum())
 
         donut_labels = ["Pago", "Inadimplente", "Glosado", "Imposto"]
         donut_values = [pago_total, inad_total, glos_total, imp_total]
@@ -146,7 +147,7 @@ def render_tab_composicao(
 
     # Gráfico B: barras empilhadas
     with right:
-        df_plot = df.copy()
+        df_plot = df_comp.copy()
         df_plot["Perdas"] = (df_plot["Glosado"] + df_plot["Imposto"] + df_plot["Inadimplencia"]).astype(float)
         df_plot = df_plot.sort_values("Perdas", ascending=False)
         df_plot["Perdas_%"] = df_plot.apply(

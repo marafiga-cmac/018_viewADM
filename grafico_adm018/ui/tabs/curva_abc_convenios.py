@@ -59,7 +59,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
 
     st.markdown("**Período**")
     mi, mf = st.select_slider(
-        "Mês inicial → mês final",
+        "Mês inicial",
         options=MESES,
         value=(MESES[0], MESES[-1]),
         key="abc_periodo",
@@ -80,7 +80,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     # (Opcional) filtro de convênios (multi-select)
     convenios_all = sorted(df_g["Convenio"].dropna().unique().tolist())
     selecionados = st.multiselect(
-        "Convênios (opcional)",
+        "Convênios",
         options=convenios_all,
         default=convenios_all,
         key="abc_convenios",
@@ -186,7 +186,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
 
     fig.update_layout(
         title="Curva ABC de Convênios — Distribuição do Faturamento",
-        xaxis_title="Convênios (maior → menor faturamento)",
+        xaxis_title="Convênios",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
         margin=dict(l=10, r=10, t=70, b=10),
     )
@@ -209,19 +209,19 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     # ----------------------------
     # Tabela de apoio
     # ----------------------------
-    st.markdown("#### Tabela de apoio (ordenada como o gráfico)")
+    with st.expander("Tabela de apoio", expanded=False):
 
-    df_table = df_abc[
-        ["Convenio", "Faturamento (fmt)", "% sobre o total (fmt)", "% acumulado (fmt)", "Classe ABC"]
-    ].copy()
+        df_table = df_abc[
+            ["Convenio", "Faturamento (fmt)", "% sobre o total (fmt)", "% acumulado (fmt)", "Classe ABC"]
+        ].copy()
 
-    df_table = df_table.rename(
-        columns={
-            "Convenio": "Convênio",
-            "Faturamento (fmt)": "Faturamento (R$)",
-            "% sobre o total (fmt)": "% sobre o total",
-            "% acumulado (fmt)": "% acumulado",
-        }
-    )
+        df_table = df_table.rename(
+            columns={
+                "Convenio": "Convênio",
+                "Faturamento (fmt)": "Faturamento (R$)",
+                "% sobre o total (fmt)": "% sobre o total",
+                "% acumulado (fmt)": "% acumulado",
+            }
+        )
 
-    st.dataframe(df_table, use_container_width=True, hide_index=True)
+        st.dataframe(df_table, use_container_width=True, hide_index=True)
