@@ -18,8 +18,51 @@ import streamlit as st
 
 from ...builders import build_df_composicao
 from ...config import CENTER_MAP, DEFAULT_ANO_REF
-from ...utils import PT_ABBR, format_currency_br, format_percent_br
+from ...utils import PT_ABBR, format_currency_br, format_percent_br, apply_plotly_standard_layout
 
+# =========================
+# Tema de cores (aba Composição)
+# =========================
+PRIMARY = "#2d8bba"
+BG = "#032542"
+BG2 = "#326084"
+
+FONT_COLOR = "#FFFFFF"
+GRID_COLOR = "rgba(255,255,255,0.10)"
+
+
+def apply_plotly_theme(fig: go.Figure) -> go.Figure:
+    """Aplica padrão visual (cores) nos gráficos desta aba."""
+    fig.update_layout(
+        paper_bgcolor=BG,
+        plot_bgcolor=BG,
+        font=dict(color=FONT_COLOR),
+        title=dict(font=dict(color=FONT_COLOR)),
+        legend=dict(
+            font=dict(color=FONT_COLOR),
+            bgcolor="rgba(0,0,0,0)",
+        ),
+        margin=dict(l=10, r=10, t=80, b=10),
+    )
+
+    fig.update_xaxes(
+        showgrid=False,
+        zeroline=False,
+        linecolor=GRID_COLOR,
+        tickfont=dict(color=FONT_COLOR),
+        title=dict(font=dict(color=FONT_COLOR)),
+    )
+
+    fig.update_yaxes(
+        showgrid=True,
+        gridcolor=GRID_COLOR,
+        zeroline=False,
+        linecolor=GRID_COLOR,
+        tickfont=dict(color=FONT_COLOR),
+        title=dict(font=dict(color=FONT_COLOR)),
+    )
+
+    return fig
 
 def _month_labels() -> list[str]:
     """Retorna meses por nome (curto) conforme padrão do app."""
@@ -135,10 +178,19 @@ def render_tab_composicao(
                 )
             ]
         )
+        apply_plotly_standard_layout(fig_donut, title="Composição do Faturamento", height=380)
+        donut_colors = [PRIMARY, BG2, "rgba(45,139,186,0.55)", "rgba(50,96,132,0.75)"]
+
+        fig_donut.update_traces(marker=dict(colors=donut_colors))
+
+        # aplica tema geral (fundo, fonte, etc.)
+        apply_plotly_theme(fig_donut)
+
+        # (opcional) ajuste fino de margens/legenda do donut
         fig_donut.update_layout(
             title="Composição do Faturamento",
-            margin=dict(l=10, r=10, t=50, b=10),
             legend=dict(orientation="h", y=-0.15),
+            margin=dict(l=10, r=10, t=70, b=10),
         )
         st.plotly_chart(fig_donut, use_container_width=True)
 
@@ -191,14 +243,28 @@ def render_tab_composicao(
                 )
             )
 
+        fig.update_layout(barmode="stack", xaxis_title="Convênios", yaxis_title="Valor (R$)")
+        fig.update_yaxes(tickprefix="R$ ", tickformat=",.2f")
+        apply_plotly_standard_layout(fig, title="Perdas por Convênio — Glosa + Imposto + Inadimplência", height=450)
+        fig.update_layout(legend=dict(orientation="h", y=1.12))
+        # define cores por componente (mantendo o padrão)
+        COLOR_MAP = {
+            "Glosa": PRIMARY,
+            "Imposto": BG2,
+            "Inadimplência": "rgba(45,139,186,0.55)",
+        }
+
+        for tr in fig.data:
+            if tr.name in COLOR_MAP:
+                tr.marker = dict(color=COLOR_MAP[tr.name])
+
+        apply_plotly_theme(fig)
+
+        # ajuste fino (mantém teu título/legenda como você quiser)
         fig.update_layout(
-            barmode="stack",
             title="Perdas por Convênio — Glosa + Imposto + Inadimplência",
-            margin=dict(l=10, r=10, t=90, b=10),
-            xaxis_title="Convênios",
-            yaxis_title="Valor (R$)",
             legend=dict(orientation="h", y=1.12),
+            margin=dict(l=10, r=10, t=100, b=10),
         )
-        fig.update_yaxes(tickprefix="R$ ")
 
         st.plotly_chart(fig, use_container_width=True)

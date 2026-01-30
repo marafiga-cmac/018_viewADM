@@ -26,7 +26,7 @@ from plotly.subplots import make_subplots
 
 from ...config import DEFAULT_ANO_REF
 from ...builders import build_df_geral
-from ...utils import format_currency_br, format_percent_br
+from ...utils import format_currency_br, format_percent_br, apply_plotly_standard_layout
 
 
 # Meses por nome (abreviações PT)
@@ -204,6 +204,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
         ticksuffix="%",
     )
 
+    apply_plotly_standard_layout(fig, title="Curva ABC de Convênios (Pareto)", height=520)
     st.plotly_chart(fig, use_container_width=True)
 
     # ----------------------------

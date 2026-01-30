@@ -13,6 +13,84 @@ import unicodedata
 from datetime import datetime, date
 from typing import Optional, List, Iterable, Set, Tuple
 
+def apply_plotly_standard_layout(fig, *, title: str | None = None, height: int | None = None):
+    """Aplica padrão visual Plotly alinhado ao tema do Streamlit (sem clarear fundo).
+    Ajusta também espaçamento entre TÍTULO e LEGENDA (quando a legenda fica no topo).
+    """
+
+    # separadores numéricos PT-BR
+    try:
+        fig.update_layout(separators=".,")
+    except Exception:
+        pass
+
+    # cores padrão (fallback)
+    bg = "#032542"
+    primary = "#2d8bba"
+    font_color = "#FFFFFF"
+
+    # tenta puxar do tema do Streamlit
+    try:
+        import streamlit as st
+        bg = st.get_option("theme.backgroundColor") or bg
+        primary = st.get_option("theme.primaryColor") or primary
+    except Exception:
+        pass
+
+    # --- ajustes-chave para NÃO colidir título x legenda ---
+    # mais margem no topo + title pad + legend um pouco mais acima
+    top_margin = 130 if title else 60
+
+    layout = dict(
+        template="plotly_dark",
+        paper_bgcolor=bg,
+        plot_bgcolor=bg,          # fundo igual ao background
+        font=dict(color=font_color),
+        hovermode="closest",
+        margin=dict(l=40, r=20, t=top_margin, b=40),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.04,               # ↑ sobe a legenda (mais espaço do título)
+            xanchor="left",
+            x=0,
+            bgcolor="rgba(0,0,0,0)",
+            title_text="",
+            font=dict(size=10),   # ajuda quando tem muitos convênios
+            itemwidth=30,         # evita “amontoar” demais
+        ),
+    )
+
+    if title:
+        layout["title"] = dict(
+            text=title,
+            x=0,
+            y=1.00,
+            xanchor="left",
+            yanchor="top",
+            font=dict(color=font_color),
+            pad=dict(t=8, b=22),  # ↓ empurra o título para longe da legenda
+        )
+
+    if height:
+        layout["height"] = int(height)
+
+    fig.update_layout(**layout)
+
+    # grid MUITO sutil (sem poluir)
+    fig.update_xaxes(
+        showgrid=False,
+        zeroline=False,
+        linecolor="rgba(255,255,255,0.15)",
+    )
+    fig.update_yaxes(
+        showgrid=True,
+        gridcolor="rgba(255,255,255,0.08)",
+        zeroline=False,
+        linecolor="rgba(255,255,255,0.15)",
+    )
+
+    return fig
 
 def _norm(s: str) -> str:
     """Normaliza string (minúsculo + sem acento)."""

@@ -5,11 +5,12 @@ Gráfico de linhas com a evolução mensal de métricas por convênio.
 
 from __future__ import annotations
 
-import altair as alt
 import streamlit as st
+import plotly.graph_objects as go
 
 from ...config import DEFAULT_ANO_REF
 from ...builders import build_df_evolucao_metricas
+from ...utils import apply_plotly_standard_layout
 
 
 def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
@@ -55,45 +56,52 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     metrica = st.selectbox("Métrica", metricas, index=0, key="ev_metrica")
 
     df_m = df_all[df_all["Metrica"] == metrica].copy()
-    convenios = sorted(df_m["Convenio"].unique().tolist())
+    df_plot = df_m.copy()
 
-    selecionados = st.multiselect(
-        "Convênios",
-        options=convenios,
-        default=convenios,
-        key="ev_convenios",
+    # Ordena meses corretamente (mesmo com strings) e configura eixo X categórico
+    ordem_mes = (
+        df_plot[["Competencia", "Mes"]]
+        .drop_duplicates()
+        .sort_values("Competencia")
+        .loc[:, "Mes"]
+        .tolist()
     )
 
-    df_plot = df_m[df_m["Convenio"].isin(selecionados)].copy()
-    if df_plot.empty:
-        st.warning("Nenhum convênio selecionado.")
-        st.stop()
+    df_plot = df_plot.sort_values(["Convenio", "Competencia"])
 
-    x_enc = alt.X("Competencia:O", title="Competência", sort=None)
-
-    chart = (
-        alt.Chart(df_plot)
-        .mark_line(point=True)
-        .encode(
-            x=x_enc,
-            y=alt.Y(
-                "Valor:Q",
-                title=f"{metrica} (R$)",
-                axis=alt.Axis(
-                    labelExpr="'R$ ' + replace(replace(replace(format(datum.value, ',.2f'), ',', 'X'), '.', ','), 'X', '.')"
+    fig = go.Figure()
+    for conv in sorted(df_plot["Convenio"].unique().tolist()):
+        dfi = df_plot[df_plot["Convenio"] == conv]
+        fig.add_trace(
+            go.Scatter(
+                name=conv,
+                x=dfi["Mes"],
+                y=dfi["Valor"],
+                mode="lines+markers",
+                customdata=dfi["Valor (fmt)"],
+                hovertemplate=(
+                    "<b>%{text}</b><br>"
+                    "Mês: %{x}<br>"
+                    "Valor: %{customdata}"
+                    "<extra></extra>"
                 ),
-            ),
-            color=alt.Color("Convenio:N", title="Convênio"),
-            tooltip=[
-                alt.Tooltip("Convenio:N", title="Convênio"),
-                alt.Tooltip("Mes:N", title="Mês"),
-                alt.Tooltip("Valor (fmt):N", title=f"{metrica} (R$)"),
-            ],
+                text=[conv] * len(dfi),
+            )
         )
-        .properties(height=480)
-    )
 
-    st.altair_chart(chart, use_container_width=True)
+    n = len(ordem_mes)
+
+    fig.update_xaxes(
+        type="category",
+        categoryorder="array",
+        categoryarray=ordem_mes,
+        title="Competência",
+        range=[0, n - 1],   # ✅ remove o “espaço” nas pontas
+    )
+    fig.update_yaxes(tickprefix="R$ ", tickformat=",.2f", title=f"{metrica} (R$)")
+    apply_plotly_standard_layout(fig, title=f"Evolução — {metrica}", height=700)
+
+    st.plotly_chart(fig, use_container_width=True)
 
     with st.expander("Tabela de Apoio"):
         st.dataframe(

@@ -33,6 +33,7 @@ from ...utils import (
     to_number,
     format_currency_br,
     format_percent_br,
+    apply_plotly_standard_layout,
 )
 
 
@@ -327,6 +328,7 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
         ],
     )
     fig_rec.data[0].customdata = df_rec[["Faturado (fmt)", "Pago (fmt)", "Taxa Recebimento (fmt)", "Gap (fmt)"]].values
+    apply_plotly_standard_layout(fig_rec, title="Taxa de Recebimento por Convênio", height=420)
     st.plotly_chart(fig_rec, use_container_width=True)
 
     # -------------------------
@@ -349,6 +351,7 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
         ],
     )
     fig_glo.data[0].customdata = df_glo_plot[["Faturado (fmt)", "Glosado (fmt)", "Taxa Glosa (fmt)"]].values
+    apply_plotly_standard_layout(fig_glo, title="Taxa de Glosa por Convênio", height=420)
     st.plotly_chart(fig_glo, use_container_width=True)
 
     # -------------------------
@@ -371,4 +374,5 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
         ],
     )
     fig_imp.data[0].customdata = df_imp[["Faturado (fmt)", "Imposto (fmt)", "% Imposto (fmt)"]].values
+    apply_plotly_standard_layout(fig_imp, title="Impacto do Imposto", height=420)
     st.plotly_chart(fig_imp, use_container_width=True)
