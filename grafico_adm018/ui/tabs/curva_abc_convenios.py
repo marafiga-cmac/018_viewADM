@@ -134,8 +134,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     k4.metric("Classe B", f"{qt_b}")
     k5.metric("Classe C", f"{qt_c}")
 
-    st.divider()
-
+    st.markdown("<hr style='margin: 0.5rem 0 1rem 0;'>", unsafe_allow_html=True)
     # ----------------------------
     # Gráfico Pareto (Plotly) - Barras + Linha (% acumulado)
     # ----------------------------
@@ -185,26 +184,36 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     )
 
     fig.update_layout(
-        title="Curva ABC de Convênios — Distribuição do Faturamento",
+        title=dict(
+            text="Curva ABC de Convênios",
+            y=1,
+            yanchor="top",
+        ),
         xaxis_title="Convênios",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-        margin=dict(l=10, r=10, t=70, b=10),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0,
+        ),
+        margin=dict(l=10, r=10, t=80, b=10),
+        bargap=0.30,
     )
 
     fig.update_yaxes(
         title_text="Valor faturado (R$)",
         secondary_y=False,
-        tickprefix="R$ ",
-        separatethousands=True,
+        rangemode="tozero",
     )
+
     fig.update_yaxes(
         title_text="% acumulado",
         secondary_y=True,
-        range=[0, 100],
+        range=[0, 105],
         ticksuffix="%",
     )
-
-    apply_plotly_standard_layout(fig, title="Curva ABC de Convênios (Pareto)", height=520)
+    apply_plotly_standard_layout(fig, title="Curva ABC de Convênios", height=550)
     st.plotly_chart(fig, use_container_width=True)
 
     # ----------------------------

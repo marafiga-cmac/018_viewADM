@@ -36,6 +36,13 @@ from ...utils import (
     apply_plotly_standard_layout,
 )
 
+def _lighten_hex(hex_color: str, factor: float = 0.35) -> str:
+    h = (hex_color or "#2d8bba").lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    r = int(r + (255 - r) * factor)
+    g = int(g + (255 - g) * factor)
+    b = int(b + (255 - b) * factor)
+    return f"#{r:02x}{g:02x}{b:02x}"
 
 def _month_labels() -> list[str]:
     """
@@ -125,6 +132,7 @@ def _barh_chart_percent(
     x_col: str,
     title: str,
     hover_lines: list[str],
+    marker_color: str,
 ) -> go.Figure:
     """
     Gráfico de barras horizontais (%), com hover rico.
@@ -136,6 +144,7 @@ def _barh_chart_percent(
             x=df[x_col],
             y=df[y_col],
             orientation="h",
+            marker_color=marker_color,
             hovertemplate="<br>".join(hover_lines) + "<extra></extra>",
         )
     )
@@ -157,6 +166,7 @@ def _barh_chart_currency(
     x_col: str,
     title: str,
     hover_lines: list[str],
+    marker_color: str,
 ) -> go.Figure:
     """Gráfico de barras horizontais (R$), com hover rico."""
     fig = go.Figure()
@@ -165,6 +175,7 @@ def _barh_chart_currency(
             x=df[x_col],
             y=df[y_col],
             orientation="h",
+            marker_color=marker_color,
             hovertemplate="<br>".join(hover_lines) + "<extra></extra>",
         )
     )
@@ -180,7 +191,11 @@ def _barh_chart_currency(
 
 
 def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | None = None) -> None:
-    st.markdown("### ⚡ Eficiência Financeira")
+    st.markdown("###  Eficiência Financeira")
+
+    primary = st.get_option("theme.primaryColor") or "#2d8bba"
+    c2 = _lighten_hex(primary, 0.35)  # variação mais clara
+    c3 = _lighten_hex(primary, 0.60)  # mais clara ainda
 
     if not data:
         st.info("Nenhum JSON carregado. Atualize os dados no sidebar.")
@@ -326,6 +341,7 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
             "Taxa recebimento: %{customdata[2]}",
             "Gap (Faturado - Pago): %{customdata[3]}",
         ],
+         marker_color=primary,
     )
     fig_rec.data[0].customdata = df_rec[["Faturado (fmt)", "Pago (fmt)", "Taxa Recebimento (fmt)", "Gap (fmt)"]].values
     apply_plotly_standard_layout(fig_rec, title="Taxa de Recebimento por Convênio", height=420)
@@ -349,6 +365,7 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
             "Glosado: %{customdata[1]}",
             "Taxa glosa: %{customdata[2]}",
         ],
+        marker_color=c2,
     )
     fig_glo.data[0].customdata = df_glo_plot[["Faturado (fmt)", "Glosado (fmt)", "Taxa Glosa (fmt)"]].values
     apply_plotly_standard_layout(fig_glo, title="Taxa de Glosa por Convênio", height=420)
@@ -357,7 +374,7 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
     # -------------------------
     # Gráfico 3 — Impacto do Imposto por Convênio (R$)
     # -------------------------
-    st.markdown("#### Impacto do Imposto por Convênio")
+    st.markdown("#### Impacto do Imposto por Convênio ($)")
 
     df_imp = df.sort_values("Imposto", ascending=False).copy()
 
@@ -372,7 +389,53 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF, centro: str | N
             "Imposto: %{customdata[1]}",
             "% imposto sobre faturado: %{customdata[2]}",
         ],
+        marker_color=c3,
     )
     fig_imp.data[0].customdata = df_imp[["Faturado (fmt)", "Imposto (fmt)", "% Imposto (fmt)"]].values
     apply_plotly_standard_layout(fig_imp, title="Impacto do Imposto", height=420)
     st.plotly_chart(fig_imp, use_container_width=True)
+
+    # -------------------------
+    # Tabela de apoio (base de cálculo)
+    # -------------------------
+    with st.expander("Tabela de apoio — Métricas por convênio", expanded=False):
+        cols = [
+            "Convenio",
+            "Faturado", "Pago", "Gap (R$)", "Taxa Recebimento (%)",
+            "Glosado", "Taxa Glosa (%)",
+            "Imposto", "% Imposto sobre Faturado",
+        ]
+        cols = [c for c in cols if c in df.columns]
+
+        df_view = df[cols].copy()
+
+        # Renomes para exibição
+        df_view = df_view.rename(
+            columns={
+                "Convenio": "Convênio",
+                "Faturado": "Faturado (R$)",
+                "Pago": "Pago (R$)",
+                "Gap (R$)": "Gap (R$)",
+                "Taxa Recebimento (%)": "Taxa Recebimento (%)",
+                "Glosado": "Glosado (R$)",
+                "Taxa Glosa (%)": "Taxa Glosa (%)",
+                "Imposto": "Imposto (R$)",
+                "% Imposto sobre Faturado": "% Imposto/Faturado",
+            }
+        )
+
+        # Formata números
+        for c in ["Faturado (R$)", "Pago (R$)", "Gap (R$)", "Glosado (R$)", "Imposto (R$)"]:
+            if c in df_view.columns:
+                df_view[c] = df_view[c].apply(lambda v: format_currency_br(float(v)))
+
+        for c in ["Taxa Recebimento (%)", "Taxa Glosa (%)", "% Imposto/Faturado"]:
+            if c in df_view.columns:
+                df_view[c] = df_view[c].apply(lambda v: format_percent_br(float(v)))
+
+        # Ordena por faturado (se existir)
+        if "Faturado (R$)" in df_view.columns:
+            # (aqui está formatado em string, então ordenamos pela coluna original antes)
+            pass
+
+        st.dataframe(df_view, use_container_width=True, hide_index=True)

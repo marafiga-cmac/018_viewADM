@@ -42,7 +42,6 @@ def apply_plotly_theme(fig: go.Figure) -> go.Figure:
             font=dict(color=FONT_COLOR),
             bgcolor="rgba(0,0,0,0)",
         ),
-        margin=dict(l=10, r=10, t=80, b=10),
     )
 
     fig.update_xaxes(
@@ -89,7 +88,7 @@ def render_tab_composicao(
     A aba é autocontida: cria seus próprios filtros, mas tenta respeitar
     st.session_state["centro"] e st.session_state["ano_ref"] quando existirem.
     """
-
+    st.markdown("### Composição")
     if not data:
         st.info("Nenhum JSON carregado. Atualize os dados no sidebar.")
         return
@@ -178,7 +177,7 @@ def render_tab_composicao(
                 )
             ]
         )
-        apply_plotly_standard_layout(fig_donut, title="Composição do Faturamento", height=380)
+        apply_plotly_standard_layout(fig_donut, title="Composição do Faturamento", height=500)
         donut_colors = [PRIMARY, BG2, "rgba(45,139,186,0.55)", "rgba(50,96,132,0.75)"]
 
         fig_donut.update_traces(marker=dict(colors=donut_colors))
@@ -186,12 +185,25 @@ def render_tab_composicao(
         # aplica tema geral (fundo, fonte, etc.)
         apply_plotly_theme(fig_donut)
 
-        # (opcional) ajuste fino de margens/legenda do donut
         fig_donut.update_layout(
-            title="Composição do Faturamento",
-            legend=dict(orientation="h", y=-0.15),
-            margin=dict(l=10, r=10, t=70, b=10),
+            title=dict(
+                text="Composição do Faturamento",
+                x=0.5,
+                xanchor="center",
+                y=0.99,
+                yanchor="top",
+            ),
+            margin=dict(l=10, r=10, t=140, b=10),  # <-- AQUI: aumenta topo para empurrar o donut para baixo
+            legend=dict(
+            orientation="h",
+            x=0.5,
+            xanchor="center",
+            y=-0.18,
+            yanchor="top",
+            ),
         )
+        # (opcional) ajuste fino de margens/legenda do donut
+        
         st.plotly_chart(fig_donut, use_container_width=True)
 
         # Observação rápida (útil para auditoria):
@@ -245,8 +257,9 @@ def render_tab_composicao(
 
         fig.update_layout(barmode="stack", xaxis_title="Convênios", yaxis_title="Valor (R$)")
         fig.update_yaxes(tickprefix="R$ ", tickformat=",.2f")
-        apply_plotly_standard_layout(fig, title="Perdas por Convênio — Glosa + Imposto + Inadimplência", height=450)
-        fig.update_layout(legend=dict(orientation="h", y=1.12))
+        apply_plotly_standard_layout(fig, title="Perdas por Convênio — Glosa + Imposto + Inadimplência", height=470)
+
+        
         # define cores por componente (mantendo o padrão)
         COLOR_MAP = {
             "Glosa": PRIMARY,
@@ -262,9 +275,69 @@ def render_tab_composicao(
 
         # ajuste fino (mantém teu título/legenda como você quiser)
         fig.update_layout(
-            title="Perdas por Convênio — Glosa + Imposto + Inadimplência",
-            legend=dict(orientation="h", y=1.12),
-            margin=dict(l=10, r=10, t=100, b=10),
+            title=dict(
+                text="Perdas por Convênio",
+                x=0.5,
+                xanchor="center",
+                y=0.90,
+                yanchor="top",
+                pad=dict(t=-30, b=30),  # <-- aumenta a distância do título para o gráfico (só para baixo)
+            ),
+            legend=dict(orientation="h", y=1.08),  # sobe a legenda um pouco pra não “invadir” a área do plot
+            margin=dict(l=10, r=10, t=170, b=0),  # <-- cria “área” acima do plot; aumenta se precisar
         )
 
         st.plotly_chart(fig, use_container_width=True)
+
+    st.markdown("")
+
+    with st.expander("Tabela de apoio — Resumo do período", expanded=False):
+        df_resumo = pd.DataFrame(
+            {
+                "Métrica": ["Faturado", "Pago", "Glosado", "Imposto", "Inadimplência", "Perdas", "% Perdas"],
+                "Valor": [
+                    format_currency_br(float(df_comp["Faturado"].sum())),
+                    format_currency_br(float(df_comp["Pago"].sum())),
+                    format_currency_br(float(df_comp["Glosado"].sum())),
+                    format_currency_br(float(df_comp["Imposto"].sum())),
+                    format_currency_br(float(df_comp["Inadimplencia"].sum())),
+                    format_currency_br(float(df_comp["Perdas"].sum())),
+                    format_percent_br((float(df_comp["Perdas"].sum()) / float(df_comp["Faturado"].sum()) * 100.0) if float(df_comp["Faturado"].sum()) > 0 else 0.0),
+                ],
+            }
+        )
+        st.dataframe(df_resumo, use_container_width=True, hide_index=True)
+
+    with st.expander("Tabela de apoio — Perdas por convênio", expanded=False):
+        df_tab = df_comp.copy()
+        df_tab["Perdas"] = (df_tab["Glosado"] + df_tab["Imposto"] + df_tab["Inadimplencia"]).astype(float)
+        df_tab["% Perdas"] = df_tab.apply(
+            lambda r: (float(r["Perdas"]) / float(r["Faturado"]) * 100.0) if float(r["Faturado"]) > 0 else 0.0,
+            axis=1,
+        )
+
+        # Ordena pelos maiores perdas
+        df_tab = df_tab.sort_values("Perdas", ascending=False)
+
+        # Formata para exibição
+        df_view = df_tab[["Convenio", "Faturado", "Pago", "Glosado", "Imposto", "Inadimplencia", "Perdas", "% Perdas"]].copy()
+        df_view = df_view.rename(
+            columns={
+                "Convenio": "Convênio",
+                "Faturado": "Faturado (R$)",
+                "Pago": "Pago (R$)",
+                "Glosado": "Glosado (R$)",
+                "Imposto": "Imposto (R$)",
+                "Inadimplencia": "Inadimplência (R$)",
+                "Perdas": "Perdas (R$)",
+                "% Perdas": "% Perdas",
+            }
+        )
+
+        money_cols = ["Faturado (R$)", "Pago (R$)", "Glosado (R$)", "Imposto (R$)", "Inadimplência (R$)", "Perdas (R$)"]
+        for c in money_cols:
+            df_view[c] = df_view[c].apply(lambda v: format_currency_br(float(v)))
+
+        df_view["% Perdas"] = df_view["% Perdas"].apply(lambda v: format_percent_br(float(v)))
+
+        st.dataframe(df_view, use_container_width=True, hide_index=True)

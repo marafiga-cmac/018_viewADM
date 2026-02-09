@@ -30,6 +30,55 @@ MESES_NOMES = [
 ]
 
 
+def _render_totais_kpis(
+    *,
+    tot_fat: float,
+    tot_pag_rem: float,
+    tot_pag_rec: float,
+    tot_glosa: float,
+    tot_gmant: float,
+    tot_imp: float,
+    tot_inad_fat: float,
+    tot_inad_rec: float,
+    ) -> None:
+
+    def _kpi_card_center(titulo: str, valor: str) -> None:
+        st.markdown(
+            f"""
+            <div style="width:100%; text-align:center; padding:0.25rem 0;">
+                <div style="font-size:0.9rem; opacity:0.75; margin-bottom:0.15rem;">
+                    {titulo}
+                </div>
+                <div style="font-size:1.6rem; font-weight:700; line-height:1.1;">
+                    {valor}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    r1c1, r1c2, r1c3 = st.columns(3)
+    with r1c1:
+        _kpi_card_center("Total Faturamento", format_currency_br(tot_fat))
+    with r1c2:
+        _kpi_card_center("Total Pagamento de Remessas", format_currency_br(tot_pag_rem))
+    with r1c3:
+        _kpi_card_center("Total Pagamento de Recurso", format_currency_br(tot_pag_rec))
+
+    r2c1, r2c2, r2c3, r2c4, r2c5 = st.columns(5)
+    with r2c1:
+        _kpi_card_center("Total Glosa", format_currency_br(tot_glosa))
+    with r2c2:
+        _kpi_card_center("Total Glosa Mantida", format_currency_br(tot_gmant))
+    with r2c3:
+        _kpi_card_center("Total Imposto", format_currency_br(tot_imp))
+    with r2c4:
+        _kpi_card_center("Total Inadimplência do Faturamento", format_currency_br(tot_inad_fat))
+    with r2c5:
+        _kpi_card_center("Total Inadimplência Recurso de Glosa", format_currency_br(tot_inad_rec))
+
+        st.markdown("</div>", unsafe_allow_html=True)
+
 def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF) -> None:
     st.markdown("### Filtrar por período")
 
@@ -66,15 +115,16 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF) -> None:
         tot_inad_rec = float(df_geral_periodo["Total Inadimplência Recurso de Glosa"].sum())
         tot_glosa = float(df_geral_periodo["Total Glosa"].sum())
 
-        c1, c2, c3, c4, c5, c6, c7, c8 = st.columns(8)
-        c1.metric("Total Faturamento", format_currency_br(tot_fat))
-        c2.metric("Total Pagamento de Remessas", format_currency_br(tot_pag_rem))
-        c3.metric("Total Glosa", format_currency_br(tot_glosa))
-        c4.metric("Total Pagamento de Recurso", format_currency_br(tot_pag_rec))
-        c5.metric("Total Glosa Mantida", format_currency_br(tot_gmant))
-        c6.metric("Total Imposto", format_currency_br(tot_imp))
-        c7.metric("Total Inadimplência do Faturamento", format_currency_br(tot_inad_fat))
-        c8.metric("Total Inadimplência Recurso de Glosa", format_currency_br(tot_inad_rec))
+        _render_totais_kpis(
+            tot_fat=tot_fat,
+            tot_pag_rem=tot_pag_rem,
+            tot_pag_rec=tot_pag_rec,
+            tot_glosa=tot_glosa,
+            tot_gmant=tot_gmant,
+            tot_imp=tot_imp,
+            tot_inad_fat=tot_inad_fat,
+            tot_inad_rec=tot_inad_rec,
+        )
 
         
 
@@ -188,15 +238,16 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF) -> None:
         tot_inad_rec_glosa = float(df_mes["Inadimplência Recurso de Glosa"].sum())
         tot_glosa = float(df_mes["Valor Total Glosa"].sum())
 
-        c1, c2, c3, c4, c5, c6, c7, c8 = st.columns(8)
-        c1.metric("Total Faturamento", format_currency_br(tot_rem))
-        c2.metric("Total Pagamento de Remessas", format_currency_br(tot_pag_base))
-        c3.metric("Total Glosa", format_currency_br(tot_glosa))
-        c4.metric("Total Pagamento de Recurso", format_currency_br(tot_pag_rec))
-        c5.metric("Total Glosa Mantida", format_currency_br(tot_gmant))
-        c6.metric("Total Imposto", format_currency_br(tot_imp))
-        c7.metric("Total Inadimplência do Faturamento", format_currency_br(tot_inad_fat))
-        c8.metric("Total Inadimplência Recurso de Glosa", format_currency_br(tot_inad_rec_glosa))
+        _render_totais_kpis(
+            tot_fat=tot_rem,
+            tot_pag_rem=tot_pag_base,
+            tot_pag_rec=tot_pag_rec,
+            tot_glosa=tot_glosa,
+            tot_gmant=tot_gmant,
+            tot_imp=tot_imp,
+            tot_inad_fat=tot_inad_fat,
+            tot_inad_rec=tot_inad_rec_glosa,
+        )
 
         # tabela formatada
         df_mes_fmt = df_mes.copy()

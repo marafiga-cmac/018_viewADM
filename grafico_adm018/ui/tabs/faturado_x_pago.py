@@ -27,7 +27,7 @@ def _lighten_hex(hex_color: str, factor: float = 0.35) -> str:
     return f"#{r:02x}{g:02x}{b:02x}"
 
 def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
-    st.markdown("### 💰 Faturado X Pago — Comparativo por convênio")
+    st.markdown("###  Faturado X Pago — Comparativo por convênio")
 
     meses = [
         "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
@@ -135,11 +135,12 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     fig.update_layout(barmode="group")
     fig.update_traces(marker_line_width=0)
     fig.update_yaxes(tickprefix="R$ ", tickformat=",.2f")
-    apply_plotly_standard_layout(fig, title="Faturado x Pago", height=420)
+    apply_plotly_standard_layout(fig, title="Faturado x Pago", height=550)
+
     fig.update_layout(
-        title=dict(y=0.96),  # empurra título pra cima
-        margin=dict(t=108),  # mais “respiro” no topo
-        legend=dict(y=1.10), # sobe a legenda (afasta do título)
+        margin=dict(t=110),
+        legend=dict(y=1.05),
+        title=dict(pad=dict(b=12)),
     )
 
     st.plotly_chart(fig, use_container_width=True)

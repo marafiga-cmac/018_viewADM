@@ -12,6 +12,7 @@ from __future__ import annotations
 import unicodedata
 from datetime import datetime, date
 from typing import Optional, List, Iterable, Set, Tuple
+import base64
 
 def apply_plotly_standard_layout(fig, *, title: str | None = None, height: int | None = None):
     """Aplica padrão visual Plotly alinhado ao tema do Streamlit (sem clarear fundo).
@@ -39,7 +40,6 @@ def apply_plotly_standard_layout(fig, *, title: str | None = None, height: int |
 
     # --- ajustes-chave para NÃO colidir título x legenda ---
     # mais margem no topo + title pad + legend um pouco mais acima
-    top_margin = 130 if title else 60
 
     layout = dict(
         template="plotly_dark",
@@ -47,11 +47,11 @@ def apply_plotly_standard_layout(fig, *, title: str | None = None, height: int |
         plot_bgcolor=bg,          # fundo igual ao background
         font=dict(color=font_color),
         hovermode="closest",
-        margin=dict(l=40, r=20, t=top_margin, b=40),
+        margin=dict(l=40, r=20, t=60 if title else 40, b=40),
         legend=dict(
             orientation="h",
             yanchor="bottom",
-            y=1.04,               # ↑ sobe a legenda (mais espaço do título)
+            y=1,               # ↑ sobe a legenda (mais espaço do título)
             xanchor="left",
             x=0,
             bgcolor="rgba(0,0,0,0)",
@@ -91,6 +91,9 @@ def apply_plotly_standard_layout(fig, *, title: str | None = None, height: int |
     )
 
     return fig
+
+def svg_to_base64(path):
+    return base64.b64encode(path.read_bytes()).decode("utf-8")
 
 def _norm(s: str) -> str:
     """Normaliza string (minúsculo + sem acento)."""

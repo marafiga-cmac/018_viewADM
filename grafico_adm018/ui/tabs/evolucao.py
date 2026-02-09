@@ -14,7 +14,7 @@ from ...utils import apply_plotly_standard_layout
 
 
 def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
-    st.markdown("### 📈 Evolução mensal por convênio")
+    st.markdown("###  Evolução mensal por convênio")
 
     meses = [
         "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
@@ -100,6 +100,12 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
     )
     fig.update_yaxes(tickprefix="R$ ", tickformat=",.2f", title=f"{metrica} (R$)")
     apply_plotly_standard_layout(fig, title=f"Evolução — {metrica}", height=700)
+    
+    fig.update_layout(
+        margin=dict(t=130),
+        legend=dict(y=1.04),
+        title=dict(pad=dict(b=12)),
+    )
 
     st.plotly_chart(fig, use_container_width=True)
 

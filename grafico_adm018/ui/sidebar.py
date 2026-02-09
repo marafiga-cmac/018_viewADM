@@ -27,7 +27,7 @@ def sidebar_auth_and_update(centro: str) -> None:
         save_uploaded_client_secret(uploaded)
         st.sidebar.success("client_secret.json salvo na pasta .oauth_cache!")
 
-    if st.sidebar.button("🔄 Atualizar dados"):
+    if st.sidebar.button("Atualizar dados"):
         if not CLIENT_SECRET_PATH.exists():
             st.sidebar.error("Envie o client_secret.json primeiro.")
             return
