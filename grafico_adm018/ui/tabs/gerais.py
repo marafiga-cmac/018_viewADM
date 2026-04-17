@@ -119,12 +119,10 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
         graf_bar("Total Faturamento", "Total Faturamento")
         graf_bar("Total Pagamento de Remessas", "Total Pagamento de Remessas")
         graf_bar("Total Pagamento de Recurso", "Total Pagamento de Recurso")
+        graf_bar("Total Inadimplência Recurso de Glosa", "Total Inadimplência Recurso de Glosa")
 
     with c2:
+        graf_bar("Total Glosa", "Total Glosa")
         graf_bar("Total Glosa Mantida", "Total Glosa Mantida")
         graf_bar("Total Imposto", "Total Imposto")
         graf_bar("Total Inadimplência do Faturamento", "Total Inadimplência do Faturamento")
-
-    sp1, mid, sp2 = st.columns([1, 4, 1])
-    with mid:
-        graf_bar("Total Inadimplência Recurso de Glosa", "Total Inadimplência Recurso de Glosa")

@@ -69,7 +69,7 @@ def build_df_geral(data: Dict[str, Any], ano_ref: int, mes_ini: int, mes_fim: in
             continue
 
         cref = find_col_name(headers, ["Ref.", "Ref", "Referência", "Competência"])
-        crem = find_col_name(headers, ["Valor na Remessa"])
+        crem = find_col_name(headers, ["Valor na Remessa", "Valor envio XML"])
         cpg = find_col_name(headers, ["Valor pgto", "Valor Pgto", "Valor pagamento"])
         cpago = find_col_name(headers, ["Valor pago"])  # pago (recurso)
         cglo = find_col_name(headers, ["Valor glosado", "Glosa", "Valor glosa"])
@@ -96,23 +96,35 @@ def build_df_geral(data: Dict[str, Any], ano_ref: int, mes_ini: int, mes_fim: in
             tgmant += to_number(r.get(cgmant)) if cgmant else 0.0
             timp += to_number(r.get(cimp)) if cimp else 0.0
             # Inadimplência do Faturamento (vencido)
-            if cprev:
+            is_vencido_fat = False
+            if cprev and str(r.get(cprev)).strip():
                 dt_prev = to_date(r.get(cprev))
                 if dt_prev and date.today() > dt_prev:
-                    v_rem = to_number(r.get(crem)) if crem else 0.0
-                    v_pgto = to_number(r.get(cpg)) if cpg else 0.0
-                    v_glos = to_number(r.get(cglo)) if cglo else 0.0
-                    v_imp = to_number(r.get(cimp)) if cimp else 0.0
-                    t_inad_fat += (v_rem - v_pgto - v_glos - v_imp)
+                    is_vencido_fat = True
+            elif ano_ref < date.today().year:
+                is_vencido_fat = True
+
+            if is_vencido_fat:
+                v_rem = to_number(r.get(crem)) if crem else 0.0
+                v_pgto = to_number(r.get(cpg)) if cpg else 0.0
+                v_glos = to_number(r.get(cglo)) if cglo else 0.0
+                v_imp = to_number(r.get(cimp)) if cimp else 0.0
+                t_inad_fat += (v_rem - v_pgto - v_glos - v_imp)
 
             # Inadimplência Recurso de Glosa (vencido)
-            if cprev_rec:
+            is_vencido_rec = False
+            if cprev_rec and str(r.get(cprev_rec)).strip():
                 dt_prev_rec = to_date(r.get(cprev_rec))
                 if dt_prev_rec and date.today() > dt_prev_rec:
-                    v_glos = to_number(r.get(cglo)) if cglo else 0.0
-                    v_pago = to_number(r.get(cpago)) if cpago else 0.0
-                    v_gmant = to_number(r.get(cgmant)) if cgmant else 0.0
-                    t_inad_rec_glosa += (v_glos - v_pago - v_gmant)
+                    is_vencido_rec = True
+            elif ano_ref < date.today().year:
+                is_vencido_rec = True
+
+            if is_vencido_rec:
+                v_glos = to_number(r.get(cglo)) if cglo else 0.0
+                v_pago = to_number(r.get(cpago)) if cpago else 0.0
+                v_gmant = to_number(r.get(cgmant)) if cgmant else 0.0
+                t_inad_rec_glosa += (v_glos - v_pago - v_gmant)
 
         # se tudo zerado, não inclui
         if (
@@ -159,7 +171,7 @@ def build_df_evolucao_faturamento(data: Dict[str, Any], ano_ref: int, mes_ini: i
                 continue
 
             cref = find_col_name(headers, ["Ref.", "Ref", "Referência", "Competência"])
-            crem = find_col_name(headers, ["Valor na Remessa"])
+            crem = find_col_name(headers, ["Valor na Remessa", "Valor envio XML"])
             if not crem:
                 continue
 
@@ -209,6 +221,7 @@ def build_df_evolucao_metricas(data: Dict[str, Any], ano_ref: int, mes_ini: int,
         "Faturamento",
         "Pagamento de Remessas",
         "Pagamento de Recurso",
+        "Glosa",
         "Glosa Mantida",
         "Imposto",
         "Inadimplência do Faturamento",
@@ -228,7 +241,7 @@ def build_df_evolucao_metricas(data: Dict[str, Any], ano_ref: int, mes_ini: int,
                 continue
 
             cref = find_col_name(headers, ["Ref.", "Ref", "Referência", "Competência"])
-            crem = find_col_name(headers, ["Valor na Remessa"])
+            crem = find_col_name(headers, ["Valor na Remessa", "Valor envio XML"])
             cpg = find_col_name(headers, ["Valor pgto", "Valor Pgto", "Valor pagamento"])
             cpago = find_col_name(headers, ["Valor pago"])  # pago (recurso)
             cglo = find_col_name(headers, ["Valor glosado", "Glosa", "Valor glosa"])
@@ -241,7 +254,7 @@ def build_df_evolucao_metricas(data: Dict[str, Any], ano_ref: int, mes_ini: int,
             )
 
             # acumula por métrica
-            v_fat = v_pg_rem = v_pg_rec = v_gmant = v_imp = 0.0
+            v_fat = v_pg_rem = v_pg_rec = v_glosa = v_gmant = v_imp = 0.0
             v_inad_fat = 0.0
             v_inad_rec = 0.0
 
@@ -252,27 +265,40 @@ def build_df_evolucao_metricas(data: Dict[str, Any], ano_ref: int, mes_ini: int,
                 v_fat += to_number(r.get(crem)) if crem else 0.0
                 v_pg_rem += to_number(r.get(cpg)) if cpg else 0.0
                 v_pg_rec += to_number(r.get(cpago)) if cpago else 0.0
+                v_glosa += to_number(r.get(cglo)) if cglo else 0.0
                 v_gmant += to_number(r.get(cgmant)) if cgmant else 0.0
                 v_imp += to_number(r.get(cimp)) if cimp else 0.0
 
                 # Inadimplência do Faturamento (vencido)
-                if cprev:
+                is_vencido_fat = False
+                if cprev and str(r.get(cprev)).strip():
                     dt_prev = to_date(r.get(cprev))
                     if dt_prev and date.today() > dt_prev:
-                        v_rem = to_number(r.get(crem)) if crem else 0.0
-                        v_pgto = to_number(r.get(cpg)) if cpg else 0.0
-                        v_glos = to_number(r.get(cglo)) if cglo else 0.0
-                        v_imp_row = to_number(r.get(cimp)) if cimp else 0.0
-                        v_inad_fat += (v_rem - v_pgto - v_glos - v_imp_row)
+                        is_vencido_fat = True
+                elif ano_ref < date.today().year:
+                    is_vencido_fat = True
+
+                if is_vencido_fat:
+                    v_rem = to_number(r.get(crem)) if crem else 0.0
+                    v_pgto = to_number(r.get(cpg)) if cpg else 0.0
+                    v_glos = to_number(r.get(cglo)) if cglo else 0.0
+                    v_imp_row = to_number(r.get(cimp)) if cimp else 0.0
+                    v_inad_fat += (v_rem - v_pgto - v_glos - v_imp_row)
 
                 # Inadimplência Recurso de Glosa (vencido)
-                if cprev_rec:
+                is_vencido_rec = False
+                if cprev_rec and str(r.get(cprev_rec)).strip():
                     dt_prev_rec = to_date(r.get(cprev_rec))
                     if dt_prev_rec and date.today() > dt_prev_rec:
-                        v_glos = to_number(r.get(cglo)) if cglo else 0.0
-                        v_pago = to_number(r.get(cpago)) if cpago else 0.0
-                        v_gmant_row = to_number(r.get(cgmant)) if cgmant else 0.0
-                        v_inad_rec += (v_glos - v_pago - v_gmant_row)
+                        is_vencido_rec = True
+                elif ano_ref < date.today().year:
+                    is_vencido_rec = True
+
+                if is_vencido_rec:
+                    v_glos = to_number(r.get(cglo)) if cglo else 0.0
+                    v_pago = to_number(r.get(cpago)) if cpago else 0.0
+                    v_gmant_row = to_number(r.get(cgmant)) if cgmant else 0.0
+                    v_inad_rec += (v_glos - v_pago - v_gmant_row)
 
             comp = f"{ano_ref}-{mes:02d}"
             mes_lbl = f"{mes:02d}/{ano_ref}"
@@ -281,6 +307,7 @@ def build_df_evolucao_metricas(data: Dict[str, Any], ano_ref: int, mes_ini: int,
                 "Faturamento": v_fat,
                 "Pagamento de Remessas": v_pg_rem,
                 "Pagamento de Recurso": v_pg_rec,
+                "Glosa": v_glosa,
                 "Glosa Mantida": v_gmant,
                 "Imposto": v_imp,
                 "Inadimplência do Faturamento": v_inad_fat,

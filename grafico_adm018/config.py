@@ -33,10 +33,20 @@ TOKEN_PATH = CACHE_DIR / "token.json"
 JSON_DIR = APP_DIR / "json_data"
 JSON_DIR.mkdir(exist_ok=True)
 
-# Centros médicos (IDs do Google Sheets)
+# Centros médicos por ano (IDs do Google Sheets)
 CENTER_MAP = {
-    "CMAC": "1d6JCsv9LDYORig-951yzHo1qiwqnvpQD2TI3v8as7_8",
-    "CMAP": "1GSDhVvYCyiQ4DYu9a00eTuzSCWvP3FY7nF4nRT2ual4",
+    2024: {
+        "CMAC": "1GgU3E6PYxnCwpIFJTkxiVC6nyn9nktc9OCA_RMR86R4",
+        "CMAP": None,
+    },
+    2025: {
+        "CMAC": "1d6JCsv9LDYORig-951yzHo1qiwqnvpQD2TI3v8as7_8",
+        "CMAP": "1GSDhVvYCyiQ4DYu9a00eTuzSCWvP3FY7nF4nRT2ual4",
+    },
+    2026: {
+        "CMAC": "1Vi6UDESATcR9fy-sIC2ExRzyhVu8F8Qv02lFxdnIfc4",
+        "CMAP": "1onVIOCo9o-7Yt-3f9rS8n0dRzk9xOgDsHjDHPpN9UQ8",
+    }
 }
 
 # Abas da planilha que serão ignoradas

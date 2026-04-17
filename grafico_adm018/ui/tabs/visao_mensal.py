@@ -152,11 +152,11 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF) -> None:
                 continue
 
             cref = find_col_name(headers, ["Ref.", "Ref", "Referência", "Competência"])
-            crem = find_col_name(headers, ["Valor na Remessa"])
+            crem = find_col_name(headers, ["Valor na Remessa", "Valor envio XML"])
             cpg = find_col_name(headers, ["Valor pgto", "Valor Pgto", "Valor pagamento"])
             cpago = find_col_name(headers, ["Valor pago"])
             cglo = find_col_name(headers, ["Valor glosado", "Glosa", "Valor glosa"])
-            crec = find_col_name(headers, ["Valor recursado", "Valor Recursado"])
+            crec = find_col_name(headers, ["Valor recursado", "Valor Recursado", "Valor recurso"])
             cgmant = find_col_name(headers, ["Glosa mantida", "Glosa Mantida"])
             cimp = find_col_name(headers, ["Imposto", "Impostos"])
             cprev = find_col_name(headers, ["Data Prevista Pgto.", "Data Prevista Pgto", "Data Prevista Pgto"])
@@ -185,23 +185,35 @@ def render(data: Dict[str, Any], ano_ref: int = DEFAULT_ANO_REF) -> None:
                 timp += to_number(r.get(cimp)) if cimp else 0.0
 
                 # inadimplência faturada (vencido)
-                if cprev:
+                is_vencido_fat = False
+                if cprev and str(r.get(cprev)).strip():
                     dt_prev = to_date(r.get(cprev))
                     if dt_prev and date.today() > dt_prev:
-                        v_rem = to_number(r.get(crem)) if crem else 0.0
-                        v_pgto = to_number(r.get(cpg)) if cpg else 0.0
-                        v_glos = to_number(r.get(cglo)) if cglo else 0.0
-                        v_imp = to_number(r.get(cimp)) if cimp else 0.0
-                        t_inad_fat += (v_rem - v_pgto - v_glos - v_imp)
+                        is_vencido_fat = True
+                elif ano_ref < date.today().year:
+                    is_vencido_fat = True
+
+                if is_vencido_fat:
+                    v_rem = to_number(r.get(crem)) if crem else 0.0
+                    v_pgto = to_number(r.get(cpg)) if cpg else 0.0
+                    v_glos = to_number(r.get(cglo)) if cglo else 0.0
+                    v_imp = to_number(r.get(cimp)) if cimp else 0.0
+                    t_inad_fat += (v_rem - v_pgto - v_glos - v_imp)
 
                 # inadimplência recurso de glosa (vencido)
-                if cprev_rec:
+                is_vencido_rec = False
+                if cprev_rec and str(r.get(cprev_rec)).strip():
                     dt_prev_rec = to_date(r.get(cprev_rec))
                     if dt_prev_rec and date.today() > dt_prev_rec:
-                        v_glos = to_number(r.get(cglo)) if cglo else 0.0
-                        v_pago = to_number(r.get(cpago)) if cpago else 0.0
-                        v_gmant = to_number(r.get(cgmant)) if cgmant else 0.0
-                        t_inad_rec_glosa += (v_glos - v_pago - v_gmant)
+                        is_vencido_rec = True
+                elif ano_ref < date.today().year:
+                    is_vencido_rec = True
+
+                if is_vencido_rec:
+                    v_glos = to_number(r.get(cglo)) if cglo else 0.0
+                    v_pago = to_number(r.get(cpago)) if cpago else 0.0
+                    v_gmant = to_number(r.get(cgmant)) if cgmant else 0.0
+                    t_inad_rec_glosa += (v_glos - v_pago - v_gmant)
 
             if tr == 0 and tp == 0 and tpago == 0 and tg == 0 and trec == 0 and tgmant == 0 and timp == 0:
                 continue

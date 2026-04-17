@@ -47,6 +47,7 @@ def render(data, ano_ref: int = DEFAULT_ANO_REF) -> None:
         "Faturamento",
         "Pagamento de Remessas",
         "Pagamento de Recurso",
+        "Glosa",
         "Glosa Mantida",
         "Imposto",
         "Inadimplência do Faturamento",

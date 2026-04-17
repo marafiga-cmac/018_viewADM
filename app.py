@@ -27,14 +27,14 @@ def main() -> None:
     )
 
     # Sidebar
-    centro = sidebar_controls()
-    sidebar_auth_and_update(centro)
+    ano, centro = sidebar_controls()
+    sidebar_auth_and_update(ano, centro)
 
     # Header
-    render_header(centro=centro, ano_ref=DEFAULT_ANO_REF)
+    render_header(centro=centro, ano_ref=ano)
 
     # Carregar JSON
-    jp, data = load_json_from_session_or_disk()
+    jp, data = load_json_from_session_or_disk(ano, centro)
     if not jp or data is None:
         st.warning(
             "Nenhum arquivo JSON válido foi encontrado na pasta de dados.\n\n"
@@ -93,19 +93,19 @@ def main() -> None:
     # Cria as tabs (texto puro)
     vis_tabs = st.tabs(tab_labels)
     with vis_tabs[0]:
-        visao_mensal.render(data=data, ano_ref=DEFAULT_ANO_REF)
+        visao_mensal.render(data=data, ano_ref=ano)
     with vis_tabs[1]:
-        gerais.render(data=data, ano_ref=DEFAULT_ANO_REF)
+        gerais.render(data=data, ano_ref=ano)
     with vis_tabs[2]:
-        faturado_x_pago.render(data=data, ano_ref=DEFAULT_ANO_REF)
+        faturado_x_pago.render(data=data, ano_ref=ano)
     with vis_tabs[3]:
-        evolucao.render(data=data, ano_ref=DEFAULT_ANO_REF)
+        evolucao.render(data=data, ano_ref=ano)
     with vis_tabs[4]:
-        composicao.render_tab_composicao(data, ano_ref_default=DEFAULT_ANO_REF)
+        composicao.render_tab_composicao(data, ano_ref_default=ano)
     with vis_tabs[5]:
-        eficiencia_financeira.render(data=data, ano_ref=DEFAULT_ANO_REF, centro=centro)
+        eficiencia_financeira.render(data=data, ano_ref=ano, centro=centro)
     with vis_tabs[6]:
-        curva_abc_convenios.render(data=data, ano_ref=DEFAULT_ANO_REF)
+        curva_abc_convenios.render(data=data, ano_ref=ano)
 
 if __name__ == "__main__":
     main()

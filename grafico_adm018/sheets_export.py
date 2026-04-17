@@ -16,9 +16,10 @@ import gspread
 
 from .config import EXCLUDED_TABS, JSON_DIR
 from .storage import limpar_json_anteriores
+from .utils import _norm
 
 
-def export_sheets_structured(gc: gspread.Client, spreadsheet_id: str, centro: str) -> Path:
+def export_sheets_structured(gc: gspread.Client, spreadsheet_id: str, centro: str, ano: int) -> Path:
     """Lê abas do Sheets e salva JSON estruturado em json_data/.
 
     Estrutura do JSON:
@@ -38,19 +39,27 @@ def export_sheets_structured(gc: gspread.Client, spreadsheet_id: str, centro: st
 
     result = {
         "centro": centro,
+        "ano": ano,
         "spreadsheetId": spreadsheet_id,
         "generated_at": datetime.now().isoformat(),
         "sheets": {},
     }
-
-    header_idx = 9  # linha 10 (0-based)
 
     for ws in sh.worksheets():
         if ws.title in EXCLUDED_TABS:
             continue
 
         vals = ws.get_all_values()
-        if len(vals) <= header_idx:
+        
+        # Procura o cabeçalho iterando até a linha 20
+        header_idx = -1
+        for idx, row_vals in enumerate(vals[:20]):
+            hmap = [_norm(str(v)) for v in row_vals]
+            if "ref" in hmap or "ref." in hmap or "referencia" in hmap or "competencia" in hmap:
+                header_idx = idx
+                break
+                
+        if header_idx == -1 or len(vals) <= header_idx:
             continue
 
         headers = [h.strip() for h in vals[header_idx]]
@@ -65,10 +74,10 @@ def export_sheets_structured(gc: gspread.Client, spreadsheet_id: str, centro: st
 
         result["sheets"][ws.title] = {"headers": headers, "rows": rows}
 
-    # garante JSON único
-    limpar_json_anteriores()
+    # garante JSON único para este centro/ano
+    limpar_json_anteriores(ano=ano, centro=centro)
 
-    fname = f"dados_{centro.lower()}.json"
+    fname = f"dados_{ano}_{centro.lower()}.json"
     path = JSON_DIR / fname
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
